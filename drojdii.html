@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Microbiologie: Drojdiile în industria alimentară – Joc interactiv</title>
+<style>
+  :root {
+    --bg: #faf6f0;
+    --card: #ffffff;
+    --primary: #5b21b6;
+    --primary-light: #ede9fe;
+    --accent: #b45309;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --err: #b91c1c;
+    --err-bg: #fee2e2;
+  }
+  * { box-sizing: border-box; font-family: 'Trebuchet MS', 'Segoe UI', sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  header {
+    background: var(--primary); color: #fff; padding: 12px 20px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  header h1 { margin: 0; font-size: 1.15rem; }
+  .nav-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .pill {
+    background: rgba(255,255,255,0.16); color: #fff; border: none; border-radius: 999px;
+    padding: 6px 12px; font-size: 0.85rem; cursor: pointer; font-weight: 600;
+  }
+  .pill.active { background: #facc15; color: #1e293b; }
+  .score-badge {
+    background: #fff; color: var(--primary); font-weight: 700;
+    padding: 6px 14px; border-radius: 999px; font-size: 0.92rem;
+  }
+  .container { max-width: 1060px; margin: 20px auto; padding: 0 16px 40px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 22px; box-shadow: 0 4px 14px rgba(91,33,182,0.06); margin-bottom: 18px;
+  }
+  h2 { margin-top: 0; color: var(--primary); font-size: 1.35rem; }
+  .subtitle { color: var(--muted); margin-top: -6px; margin-bottom: 16px; }
+  .btn {
+    background: var(--primary); color: #fff; border: none; border-radius: 10px;
+    padding: 10px 18px; font-size: 0.98rem; font-weight: 700; cursor: pointer;
+    transition: transform 0.1s, opacity 0.15s;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  input[type="text"] {
+    padding: 10px 14px; border: 2px solid var(--border); border-radius: 10px;
+    font-size: 1rem; width: 100%; max-width: 340px;
+  }
+  .svg-wrap {
+    width: 100%; overflow-x: auto; background: #f8fafc; border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px;
+  }
+  svg { width: 100%; min-width: 720px; height: auto; display: block; }
+  .hotspot { cursor: pointer; }
+  .hotspot:hover circle { stroke-width: 4; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+  .opt-card {
+    border: 2px solid var(--border); border-radius: 12px; padding: 12px 14px;
+    cursor: pointer; background: #fff; text-align: left; font-size: 0.95rem;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .opt-card:hover { border-color: var(--primary); background: #f8fafc; }
+  .opt-card.correct { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); font-weight: 700; }
+  .opt-card.wrong { border-color: var(--err); background: var(--err-bg); color: var(--err); }
+  .feedback {
+    margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 0.94rem; line-height: 1.45;
+  }
+  .feedback.ok { background: var(--ok-bg); color: #14532d; border: 1px solid #86efac; }
+  .feedback.err { background: var(--err-bg); color: #7f1d1d; border: 1px solid #fca5a5; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip {
+    padding: 8px 13px; border-radius: 10px; border: 2px solid var(--border);
+    background: #fff; cursor: pointer; font-weight: 700; font-size: 0.9rem;
+  }
+  .chip.selected { border-color: var(--primary); background: var(--primary-light); }
+  .chip.done { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); cursor: default; }
+  .zone-box {
+    border: 2px dashed #94a3b8; border-radius: 12px; padding: 12px; background: #f8fafc; cursor: pointer;
+  }
+  .zone-box:hover { border-color: var(--primary); background: var(--primary-light); }
+  .hidden { display: none; }
+  .stars { font-size: 2rem; color: #f59e0b; letter-spacing: 6px; margin: 8px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Laboratorul de microbiologie: Drojdiile în industria alimentară</h1>
+  <div class="nav-pills">
+    <button class="pill active" id="nav-0" onclick="goStep(0)">Start</button>
+    <button class="pill" id="nav-1" onclick="goStep(1)">1 Celula &amp; Înmugurirea</button>
+    <button class="pill" id="nav-2" onclick="goStep(2)">2 Specii utile &amp; Alterare</button>
+    <button class="pill" id="nav-3" onclick="goStep(3)">3 Misiuni tehnologice</button>
+    <button class="pill" id="nav-4" onclick="goStep(4)">4 Metabolism &amp; Control</button>
+    <span class="score-badge" id="scoreBadge">0 / 47 puncte</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ECRAN START -->
+  <section id="step-0" class="card">
+    <h2>Sunteți echipa de microbiologi din laboratorul fabricii!</h2>
+    <p class="subtitle">Analizați la microscop celula de drojdie, identificați speciile utile și drojdiile de alterare și rezolvați misiunile tehnologice din panificație, vinificație și industria berii.</p>
+    <ul>
+      <li><strong>Runda 1 (12 p):</strong> Identificați cele 8 componente ale celulei de drojdie înmugurite și tipul ei de organizare celulară.</li>
+      <li><strong>Runda 2 (10 p):</strong> Asociați speciile de drojdii cu procesul tehnologic sau defectul alimentar produs.</li>
+      <li><strong>Runda 3 (15 p):</strong> Rezolvați 5 misiuni tehnologice practice (3 puncte/misiune).</li>
+      <li><strong>Runda 4 (10 p):</strong> Răspundeți la 2 întrebări despre metabolismul aerob/anaerob (efectul Pasteur) și parametrii de dezvoltare (5 puncte/întrebare).</li>
+    </ul>
+    <div style="margin-top:16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+      <input type="text" id="teamInput" placeholder="Introduceți numele echipei (ex. Microbiologii)">
+      <button class="btn" onclick="startGame()">Începe investigația</button>
+    </div>
+  </section>
+
+  <!-- RUNDA 1 -->
+  <section id="step-1" class="card hidden">
+    <h2>Runda 1 · Structura celulei de drojdie și înmugurirea</h2>
+    <p class="subtitle">Selectați o denumire de element celular de mai jos, apoi apăsați pe numărul corespunzător din preparatul microscopic (1–8).</p>
+
+    <div class="svg-wrap">
+      <svg viewBox="0 0 900 370">
+        <!-- Camp microscopic -->
+        <rect x="20" y="15" width="860" height="340" rx="18" fill="#fdfbf7" stroke="#cbd5e1" stroke-width="2"/>
+        <text x="45" y="45" font-size="13" font-weight="bold" fill="#5b21b6">Preparat microscopic: Saccharomyces cerevisiae (400x)</text>
+
+        <!-- Celula mama (ovoida) -->
+        <ellipse cx="370" cy="195" rx="145" ry="105" fill="#fef3c7" stroke="#92400e" stroke-width="7"/>
+        <ellipse cx="370" cy="195" rx="136" ry="96" fill="#fffbeb" stroke="#d97706" stroke-width="2.5"/>
+
+        <!-- Celula fiica (mugure) -->
+        <ellipse cx="555" cy="148" rx="68" ry="50" fill="#fef3c7" stroke="#92400e" stroke-width="6"/>
+        <ellipse cx="555" cy="148" rx="60" ry="42" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+        <!-- Gat de inmugurire deschis -->
+        <ellipse cx="496" cy="162" rx="18" ry="22" fill="#fffbeb"/>
+
+        <!-- Cicatrice de inmugurire pe celula mama -->
+        <path d="M 232 175 Q 246 195 232 215" fill="none" stroke="#b45309" stroke-width="5"/>
+
+        <!-- Nucleu -->
+        <circle cx="345" cy="160" r="34" fill="#ddd6fe" stroke="#5b21b6" stroke-width="3"/>
+        <circle cx="352" cy="155" r="11" fill="#7c3aed"/>
+
+        <!-- Vacuola mare cu granule de volutina -->
+        <ellipse cx="415" cy="222" rx="48" ry="36" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>
+        <circle cx="404" cy="218" r="5" fill="#0369a1"/>
+        <circle cx="426" cy="228" r="6" fill="#0369a1"/>
+
+        <!-- Mitocondrii -->
+        <ellipse cx="295" cy="232" rx="22" ry="10" transform="rotate(-25 295 232)" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+        <ellipse cx="430" cy="145" rx="20" ry="9" transform="rotate(20 430 145)" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+
+        <!-- Incluziuni de glicogen / lipide -->
+        <circle cx="280" cy="145" r="8" fill="#f59e0b"/>
+        <circle cx="330" cy="252" r="9" fill="#f59e0b"/>
+        <circle cx="555" cy="148" r="14" fill="#ddd6fe" stroke="#5b21b6" stroke-width="2"/>
+
+        <!-- Linii indicatoare si Hotspots 1..8 -->
+        <!-- 1 Perete celular -->
+        <line x1="155" y1="90" x2="255" y2="125" stroke="#334155" stroke-width="2"/>
+        <g class="hotspot" id="hs-1" onclick="clickHotspot(1)"><circle cx="140" cy="85" r="16" fill="#5b21b6" stroke="#fff" stroke-width="2"/><text x="140" y="90" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">1</text></g>
+
+        <!-- 2 Membrana citoplasmatica -->
+        <line x1="155" y1="155" x2="236" y2="168" stroke="#334155" stroke-width="2"/>
+        <g class="hotspot" id="hs-2" onclick="clickHotspot(2)"><circle cx="140" cy="155" r="16" fill="#5b21b6" stroke="#fff" stroke-width="2"/><text x="140" y="160" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">2</text></g>
+
+        <!-- 3 Cicatrice de inmugurire -->
+        <line x1="155" y1="225" x2="234" y2="200" stroke="#334155" stroke-width="2"/>
+        <g class="hotspot" id="hs-3" onclick="clickHotspot(3)"><circle cx="140" cy="225" r="16" fill="#5b21b6" stroke="#fff" stroke-width="2"/><text x="140" y="230" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">3</text></g>
+
+        <!-- 4 Mitocondrie -->
+        <line x1="185" y1="295" x2="282" y2="238" stroke="#334155" stroke-width="2"/>
+        <g class="hotspot" id="hs-4" onclick="clickHotspot(4)"><circle cx="170" cy="300" r="16" fill="#5b21b6" stroke="#fff" stroke-width="2"/><text x="170" y="305" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">4</text></g>
+
+        <!-- 5 Nucleu -->
+        <line x1="345" y1="65" x2="345" y2="126" stroke="#334155" stroke-width="2"/>
+        <g class="hotspot" id="hs-5" onclick="clickHotspot(5)"><circle cx="345" cy="52" r="16" fill="#5b21b6" stroke="#fff" stroke-width="2"/><text x="345" y="57" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">5</text></g>
+
+        <!-- 6 Vacuola -->
+        <line x1="560" y1="285" x2="455" y2="238" stroke="#334155" stroke-width="2"/>
+        <g class="hotspot" id="hs-6" onclick="clickHotspot(6)"><circle cx="575" cy="292" r="16" fill="#5b21b6" stroke="#fff" stroke-width="2"/><text x="575" y="297" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">6</text></g>
+
+        <!-- 7 Incluziuni de glicogen -->
+        <line x1="330" y1="312" x2="330" y2="261" stroke="#334155" stroke-width="2"/>
+        <g class="hotspot" id="hs-7" onclick="clickHotspot(7)"><circle cx="330" cy="326" r="16" fill="#5b21b6" stroke="#fff" stroke-width="2"/><text x="330" y="331" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">7</text></g>
+
+        <!-- 8 Mugure (celula fiica) -->
+        <line x1="705" y1="120" x2="622" y2="142" stroke="#334155" stroke-width="2"/>
+        <g class="hotspot" id="hs-8" onclick="clickHotspot(8)"><circle cx="720" cy="116" r="16" fill="#5b21b6" stroke="#fff" stroke-width="2"/><text x="720" y="121" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">8</text></g>
+      </svg>
+    </div>
+
+    <div style="margin-top:14px;">
+      <strong>Elemente celulare (apasă pe unul, apoi apasă numărul pe preparat):</strong>
+      <div class="tag-list" id="partChips" style="margin-top:8px;"></div>
+    </div>
+
+    <div style="margin-top:14px; border-top:1px solid var(--border); padding-top:14px;">
+      <strong>Întrebare de morfologie (4 puncte):</strong> Din ce categorie de microorganisme fac parte drojdiile și cum se înmulțesc preponderent?
+      <div class="grid-2" style="margin-top:8px;" id="morphQuiz">
+        <button class="opt-card" onclick="answerMorphQuiz(this, false)">a) Sunt procariote (fără nucleu delimitat) și se divid prin sciziparitate transversală.</button>
+        <button class="opt-card" onclick="answerMorphQuiz(this, true)">b) Sunt fungi unicelulari eucarioți (cu nucleu adevărat) și se înmulțesc vegetativ prin înmugurire.</button>
+      </div>
+    </div>
+
+    <div id="fb-1"></div>
+    <div style="margin-top:16px; text-align:right;">
+      <button class="btn" onclick="goStep(2)">Continuă la Runda 2 →</button>
+    </div>
+  </section>
+
+  <!-- RUNDA 2 -->
+  <section id="step-2" class="card hidden">
+    <h2>Runda 2 · Specii de drojdii utile și de alterare (10 puncte)</h2>
+    <p class="subtitle">Selectează o specie de drojdie din listă (2 puncte fiecare), apoi apasă domeniul tehnologic sau defectul alimentar corespunzător.</p>
+    <div class="tag-list" id="speciesChips"></div>
+    <div class="grid-2" id="speciesZones"></div>
+    <div id="fb-2"></div>
+    <div style="margin-top:16px; text-align:right;">
+      <button class="btn" onclick="goStep(3)">Continuă la Runda 3 →</button>
+    </div>
+  </section>
+
+  <!-- RUNDA 3 -->
+  <section id="step-3" class="card hidden">
+    <h2>Runda 3 · Misiunile tehnologice (15 puncte)</h2>
+    <p class="subtitle">Rezolvați cele 5 situații practice din secțiile de panificație, vinificație și produse lactate (3 puncte pentru fiecare misiune).</p>
+    <div id="missionsContainer"></div>
+    <div style="margin-top:16px; text-align:right;">
+      <button class="btn" onclick="goStep(4)">Continuă la Runda 4 →</button>
+    </div>
+  </section>
+
+  <!-- RUNDA 4 -->
+  <section id="step-4" class="card hidden">
+    <h2>Runda 4 · Metabolismul drojdiilor și controlul dezvoltării (10 puncte)</h2>
+    <p class="subtitle">Răspundeți la cele două întrebări finale de microbiologie aplicată (5 puncte fiecare).</p>
+    <div id="metaContainer"></div>
+    <div style="margin-top:18px; text-align:right;">
+      <button class="btn btn-accent" onclick="showFinal()">Vezi rezultatul final</button>
+    </div>
+  </section>
+
+  <!-- ECRAN FINAL -->
+  <section id="step-5" class="card hidden" style="text-align:center;">
+    <h2 id="finalTeamTitle">Echipa: 47 din 47 puncte</h2>
+    <div class="stars" id="finalStars">★★★</div>
+    <p id="finalMsg" style="font-size:1.05rem; max-width:640px; margin:0 auto 18px;"></p>
+    <div class="card" style="text-align:left; background:#f8fafc; max-width:720px; margin:0 auto 18px;">
+      <strong>Ce am învățat astăzi:</strong>
+      <ul>
+        <li>Drojdiile sunt <strong>fungi unicelulari eucarioți</strong> (cu nucleu, vacuole, mitocondrii și perete celular cu glucani/manani) care se înmulțesc preponderent prin <strong>înmugurire</strong>.</li>
+        <li><strong>În prezența oxigenului (aerobioză)</strong>, drojdiile respiră și se înmulțesc rapid (producere de drojdie de panificație); <strong>în lipsa oxigenului (anaerobioză)</strong>, realizează <strong>fermentația alcoolică</strong> (C₆H₁₂O₆ → 2 C₂H₅OH + 2 CO₂).</li>
+        <li><strong>Saccharomyces cerevisiae</strong> este drojdia de panificație și fermentație superioară, iar <strong>Saccharomyces pastorianus (carlsbergensis)</strong> este drojdia de fermentație inferioară a berii.</li>
+        <li>Drojdiile peliculare (<em>Candida mycoderma</em>) și osmofilice (<em>Zygosaccharomyces</em>) pot produce alterarea vinului, a murăturilor, a gemurilor sau bombajul ambalajelor.</li>
+        <li>Temperatura optimă de dezvoltare este <strong>25–30°C</strong>, iar la peste <strong>55–60°C</strong> celulele de drojdie sunt inactivate termic.</li>
+      </ul>
+    </div>
+    <button class="btn" onclick="location.reload()">Joacă din nou</button>
+  </section>
+
+</div>
+
+<script>
+let score = 0;
+let teamName = "Echipa de microbiologi";
+
+function addScore(pts) {
+  score += pts;
+  document.getElementById('scoreBadge').textContent = score + " / 47 puncte";
+}
+
+function goStep(n) {
+  for (let i = 0; i <= 5; i++) {
+    const el = document.getElementById('step-' + i);
+    if (el) el.classList.add('hidden');
+    const nav = document.getElementById('nav-' + i);
+    if (nav) nav.classList.remove('active');
+  }
+  document.getElementById('step-' + n).classList.remove('hidden');
+  if (document.getElementById('nav-' + n)) document.getElementById('nav-' + n).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function startGame() {
+  const val = document.getElementById('teamInput').value.trim();
+  if (val) teamName = val;
+  goStep(1);
+}
+
+// RUNDA 1
+const partsData = [
+  { id: 1, label: "Perete celular (glucani și manani)" },
+  { id: 2, label: "Membrană citoplasmatică" },
+  { id: 3, label: "Cicatrice de înmugurire" },
+  { id: 4, label: "Mitocondrie (respirație celulară)" },
+  { id: 5, label: "Nucleu (cu nucleol)" },
+  { id: 6, label: "Vacuolă (cu granule de volutină)" },
+  { id: 7, label: "Incluziuni de glicogen (rezervă)" },
+  { id: 8, label: "Mugure (celulă-fiică)" }
+];
+let selectedPartId = null;
+const solvedParts = new Set();
+
+function initRound1() {
+  const wrap = document.getElementById('partChips');
+  [...partsData].sort(() => Math.random() - 0.5).forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.id = 'chip-part-' + p.id;
+    b.textContent = p.label;
+    b.onclick = () => {
+      if (solvedParts.has(p.id)) return;
+      document.querySelectorAll('#partChips .chip').forEach(c => c.classList.remove('selected'));
+      b.classList.add('selected');
+      selectedPartId = p.id;
+    };
+    wrap.appendChild(b);
+  });
+}
+
+function clickHotspot(num) {
+  const fb = document.getElementById('fb-1');
+  if (!selectedPartId) {
+    fb.innerHTML = '<div class="feedback err">Selectează mai întâi un element celular din lista de sub preparat!</div>';
+    return;
+  }
+  if (solvedParts.has(num)) return;
+  if (selectedPartId === num) {
+    solvedParts.add(num);
+    addScore(1);
+    const chip = document.getElementById('chip-part-' + num);
+    chip.classList.remove('selected');
+    chip.classList.add('done');
+    const hs = document.querySelector('#hs-' + num + ' circle');
+    hs.setAttribute('fill', '#15803d');
+    selectedPartId = null;
+    fb.innerHTML = '<div class="feedback ok">Corect! +1 punct. Ai identificat elementul nr. ' + num + '.</div>';
+  } else {
+    fb.innerHTML = '<div class="feedback err">Nu corespunde cu numărul ' + num + '. Privește cu atenție linia indicatoare și încearcă din nou!</div>';
+  }
+}
+
+let morphAnswered = false;
+function answerMorphQuiz(btn, isOk) {
+  if (morphAnswered) return;
+  morphAnswered = true;
+  const fb = document.getElementById('fb-1');
+  if (isOk) {
+    btn.classList.add('correct');
+    addScore(4);
+    fb.innerHTML = '<div class="feedback ok">Excelent! +4 puncte. Drojdiile sunt fungi unicelulari eucarioți și se înmulțesc vegetativ prin înmugurire.</div>';
+  } else {
+    btn.classList.add('wrong');
+    fb.innerHTML = '<div class="feedback err">Incorect. Bacteriile sunt procariote; drojdiile sunt eucariote (au nucleu adevărat) și se înmulțesc prin înmugurire.</div>';
+  }
+}
+
+// RUNDA 2
+const speciesList = [
+  { id: 's1', text: "Saccharomyces cerevisiae", target: 'z1', exp: "Drojdie de panificație și fermentație superioară; produce CO₂ care afânează aluatul." },
+  { id: 's2', text: "Saccharomyces pastorianus", target: 'z2', exp: "Drojdie de fermentație inferioară folosită la fabricarea berii lager (la 6–12°C)." },
+  { id: 's3', text: "Kluyveromyces marxianus", target: 'z3', exp: "Asimilează lactoza; utilizată la obținerea chefirului și a proteinelor din zer." },
+  { id: 's4', text: "Candida mycoderma (floarea vinului)", target: 'z4', exp: "Drojdie peliculară oxidativă; formează o peliculă albicioasă pe vin și reduce gradul alcoolic." },
+  { id: 's5', text: "Zygosaccharomyces rouxii", target: 'z5', exp: "Drojdie osmofilă; rezistă la concentrații mari de zahăr și produce fermentarea gemurilor/mierii." }
+];
+const speciesZones = [
+  { id: 'z1', title: "1. Panificație (afânarea biochimică a aluatului)" },
+  { id: 'z2', title: "2. Industria berii (fermentație inferioară la rece)" },
+  { id: 'z3', title: "3. Produse lactate acide (chefir, valorificarea zerului)" },
+  { id: 'z4', title: "4. Alterarea vinului („floarea vinului” în vase incomplete)" },
+  { id: 'z5', title: "5. Alterarea dulcețurilor, mierii și concentratelor cu zahăr" }
+];
+let selSpecies = null;
+const solvedSpecies = new Set();
+
+function initRound2() {
+  const cWrap = document.getElementById('speciesChips');
+  [...speciesList].sort(() => Math.random() - 0.5).forEach(s => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.id = 'chip-' + s.id;
+    b.textContent = s.text;
+    b.onclick = () => {
+      if (solvedSpecies.has(s.id)) return;
+      document.querySelectorAll('#speciesChips .chip').forEach(x => x.classList.remove('selected'));
+      b.classList.add('selected');
+      selSpecies = s;
+    };
+    cWrap.appendChild(b);
+  });
+
+  const zWrap = document.getElementById('speciesZones');
+  speciesZones.forEach(z => {
+    const box = document.createElement('div');
+    box.className = 'zone-box';
+    box.innerHTML = '<strong>' + z.title + '</strong><div style="font-size:0.86rem; color:var(--muted); margin-top:4px;">Apasă aici pentru a asocia specia selectată</div>';
+    box.onclick = () => {
+      const fb = document.getElementById('fb-2');
+      if (!selSpecies) {
+        fb.innerHTML = '<div class="feedback err">Selectează mai întâi o specie de drojdie din partea de sus!</div>';
+        return;
+      }
+      if (selSpecies.target === z.id) {
+        solvedSpecies.add(selSpecies.id);
+        addScore(2);
+        const chip = document.getElementById('chip-' + selSpecies.id);
+        chip.classList.remove('selected');
+        chip.classList.add('done');
+        box.style.borderStyle = 'solid';
+        box.style.borderColor = '#15803d';
+        box.style.background = '#dcfce7';
+        box.innerHTML = '<strong>' + z.title + '</strong><div style="font-size:0.88rem; color:#14532d; margin-top:4px;">✓ ' + selSpecies.text + '</div>';
+        fb.innerHTML = '<div class="feedback ok">Corect! +2 puncte. ' + selSpecies.exp + '</div>';
+        selSpecies = null;
+      } else {
+        fb.innerHTML = '<div class="feedback err">Această aplicație/alterare nu aparține speciei selectate. Mai încearcă!</div>';
+      }
+    };
+    zWrap.appendChild(box);
+  });
+}
+
+// RUNDA 3
+const missions = [
+  {
+    q: "Misiunea 1: În secția de panificație, un lot de aluat nu crește, deoarece apa folosită la frământare a avut 58°C. Care este cauza tehnologică?",
+    opts: [
+      { t: "a) La 58°C celulele de Saccharomyces cerevisiae au fost inactivate termic (opărite).", ok: true },
+      { t: "b) Drojdiile au nevoie de minimum 65°C ca să înceapă fermentația.", ok: false },
+      { t: "c) Apa caldă a transformat drojdia în bacterii lactice.", ok: false }
+    ],
+    exp: "Temperatura optimă pentru drojdia de panificație este 28–32°C; peste 50–55°C proteinele celulare coagulează și drojdia moare."
+  },
+  {
+    q: "Misiunea 2: Într-o fabrică de drojdie comprimată se urmărește obținerea unei biomase cât mai mari de celule, nu producerea de alcool. Cum se conduce procesul?",
+    opts: [
+      { t: "a) În anaerobioză strictă, fără aerare.", ok: false },
+      { t: "b) Cu aerare intensă (oxigenare), pentru ca drojdia să respire aerob și să se înmulțească rapid.", ok: true },
+      { t: "c) Prin adăugarea a 15% alcool etilic în mediul de cultură.", ok: false }
+    ],
+    exp: "În condiții aerobe (efectul Pasteur), drojdia oxidează complet zahărul până la CO₂ și H₂O, eliberând multă energie (ATP) pentru înmugurire intensă."
+  },
+  {
+    q: "Misiunea 3: Pe suprafața vinului păstrat într-un vas neplin (cu gol de aer) apare o peliculă albicioasă, încrețită, iar vinul își pierde tăria alcoolică. Ce s-a întâmplat?",
+    opts: [
+      { t: "a) S-au dezvoltat drojdii peliculare (Candida mycoderma) care oxidează alcoolul etilic în prezența oxigenului.", ok: true },
+      { t: "b) A început fermentația malolactică benefică.", ok: false },
+      { t: "c) Vinul s-a congelat parțial.", ok: false }
+    ],
+    exp: "Drojdiile peliculare sunt strict aerobe; umplerea completă a vaselor (fără gol de aer) previne apariția florii vinului."
+  },
+  {
+    q: "Misiunea 4: Borcanele cu dulceață insuficient concentrată (sub 60% zahăr) prezintă spumă la suprafață și bombarea capacului. Cine a produs defectul?",
+    opts: [
+      { t: "a) Bacteriile termofile din sol.", ok: false },
+      { t: "b) Drojdiile osmofile (Zygosaccharomyces), care fermentează zaharurile cu degajare de CO₂.", ok: true },
+      { t: "c) Mucegaiurile anaerobe.", ok: false }
+    ],
+    exp: "Drojdiile osmofile tolerează presiuni osmotice ridicate și produc CO₂ și alcool, provocând bombajul recipientelor."
+  },
+  {
+    q: "Misiunea 5: În aluatul de pâine, de ce este necesară prezența zaharurilor fermentescibile (maltoză, glucoză) pentru acțiunea drojdiei?",
+    opts: [
+      { t: "a) Drojdiile le transformă prin zimază în alcool etilic și dioxid de carbon (CO₂), care afânează miezul.", ok: true },
+      { t: "b) Zaharurile dizolvă glutenul din făină.", ok: false },
+      { t: "c) Drojdiile folosesc zahărul doar pentru colorarea cojii la rece.", ok: false }
+    ],
+    exp: "Complexul enzimatic zimazic al drojdiei transformă glucidele simple în CO₂ (reținut de rețeaua de gluten) și etanol."
+  }
+];
+
+function initRound3() {
+  const c = document.getElementById('missionsContainer');
+  missions.forEach(m => {
+    const box = document.createElement('div');
+    box.style.marginBottom = '16px';
+    box.style.paddingBottom = '14px';
+    box.style.borderBottom = '1px solid var(--border)';
+    box.innerHTML = '<strong>' + m.q + '</strong>';
+    const grid = document.createElement('div');
+    grid.className = 'grid-2';
+    grid.style.marginTop = '8px';
+    const fb = document.createElement('div');
+    let answered = false;
+
+    m.opts.forEach(o => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-card';
+      btn.textContent = o.t;
+      btn.onclick = () => {
+        if (answered) return;
+        answered = true;
+        if (o.ok) {
+          btn.classList.add('correct');
+          addScore(3);
+          fb.innerHTML = '<div class="feedback ok">Corect! +3 puncte. ' + m.exp + '</div>';
+        } else {
+          btn.classList.add('wrong');
+          fb.innerHTML = '<div class="feedback err">Incorect. ' + m.exp + '</div>';
+        }
+      };
+      grid.appendChild(btn);
+    });
+    box.appendChild(grid);
+    box.appendChild(fb);
+    c.appendChild(box);
+  });
+}
+
+// RUNDA 4
+const metaQs = [
+  {
+    q: "1. Metabolismul drojdiilor (Efectul Pasteur): Ce produși rezultă din fermentația alcoolică anaerobă a unei molecule de glucoză (C₆H₁₂O₆)?",
+    opts: [
+      { t: "a) 2 molecule de alcool etilic (C₂H₅OH) și 2 molecule de dioxid de carbon (CO₂).", ok: true },
+      { t: "b) Doar acid lactic și hidrogen gazos.", ok: false }
+    ],
+    exp: "Ecuația globală Gay-Lussac: C₆H₁₂O₆ → 2 C₂H₅OH + 2 CO₂ + energie (2 ATP)."
+  },
+  {
+    q: "2. Parametri de dezvoltare: În ce interval de pH se dezvoltă cel mai bine drojdiile din industria alimentară?",
+    opts: [
+      { t: "a) În mediu slab acid (pH 4,0 – 5,5), motiv pentru care pot altera și produsele acide (iaurt, sucuri, murături).", ok: true },
+      { t: "b) Numai în mediu puternic alcalin (pH 9,5 – 11,0).", ok: false }
+    ],
+    exp: "Drojdiile preferă mediile slab acide (pH 4,0–5,5), spre deosebire de majoritatea bacteriilor de putrefacție."
+  }
+];
+
+function initRound4() {
+  const c = document.getElementById('metaContainer');
+  metaQs.forEach(qObj => {
+    const box = document.createElement('div');
+    box.style.marginBottom = '16px';
+    box.innerHTML = '<strong>' + qObj.q + '</strong>';
+    const grid = document.createElement('div');
+    grid.className = 'grid-2';
+    grid.style.marginTop = '8px';
+    const fb = document.createElement('div');
+    let done = false;
+
+    qObj.opts.forEach(o => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-card';
+      btn.textContent = o.t;
+      btn.onclick = () => {
+        if (done) return;
+        done = true;
+        if (o.ok) {
+          btn.classList.add('correct');
+          addScore(5);
+          fb.innerHTML = '<div class="feedback ok">Corect! +5 puncte. ' + qObj.exp + '</div>';
+        } else {
+          btn.classList.add('wrong');
+          fb.innerHTML = '<div class="feedback err">Incorect. ' + qObj.exp + '</div>';
+        }
+      };
+      grid.appendChild(btn);
+    });
+    box.appendChild(grid);
+    box.appendChild(fb);
+    c.appendChild(box);
+  });
+}
+
+function showFinal() {
+  goStep(5);
+  document.getElementById('finalTeamTitle').textContent = teamName + ": " + score + " din 47 puncte";
+  const stars = score >= 40 ? "★★★" : (score >= 25 ? "★★☆" : "★☆☆");
+  document.getElementById('finalStars').textContent = stars;
+  document.getElementById('finalMsg').textContent = score >= 40
+    ? "Microbiologi de elită! Stăpâniți excelent structura celulei de drojdie, speciile industriale și fermentația alcoolică."
+    : "Bună treabă! Puteți relua investigația pentru a fixa toate speciile de drojdii și condițiile lor de dezvoltare.";
+}
+
+initRound1();
+initRound2();
+initRound3();
+initRound4();
+</script>
+</body>
+</html>
