@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instalația de pasteurizare a laptelui – Joc interactiv</title>
+<style>
+  :root {
+    --bg: #faf6f0;
+    --card: #ffffff;
+    --primary: #0f3d66;
+    --primary-light: #e6f0fa;
+    --accent: #0d6e6e;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --err: #b91c1c;
+    --err-bg: #fee2e2;
+    --milk-raw: #f59e0b;
+    --milk-past: #10b981;
+    --hot-water: #ef4444;
+    --cold-water: #0284c7;
+  }
+  * { box-sizing: border-box; font-family: 'Trebuchet MS', 'Segoe UI', sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  header {
+    background: var(--primary); color: #fff; padding: 12px 20px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  header h1 { margin: 0; font-size: 1.15rem; }
+  .nav-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .pill {
+    background: rgba(255,255,255,0.16); color: #fff; border: none; border-radius: 999px;
+    padding: 6px 12px; font-size: 0.85rem; cursor: pointer; font-weight: 600;
+  }
+  .pill.active { background: #facc15; color: #1e293b; }
+  .score-badge {
+    background: #fff; color: var(--primary); font-weight: 700;
+    padding: 6px 14px; border-radius: 999px; font-size: 0.92rem;
+  }
+  .container { max-width: 1060px; margin: 20px auto; padding: 0 16px 40px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 22px; box-shadow: 0 4px 14px rgba(15,61,102,0.05); margin-bottom: 18px;
+  }
+  h2 { margin-top: 0; color: var(--primary); font-size: 1.35rem; }
+  .subtitle { color: var(--muted); margin-top: -6px; margin-bottom: 16px; }
+  .btn {
+    background: var(--primary); color: #fff; border: none; border-radius: 10px;
+    padding: 10px 18px; font-size: 0.98rem; font-weight: 700; cursor: pointer;
+    transition: transform 0.1s, opacity 0.15s;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-secondary { background: #e2e8f0; color: var(--text); }
+  .btn-accent { background: var(--accent); color: #fff; }
+  input[type="text"] {
+    padding: 10px 14px; border: 2px solid var(--border); border-radius: 10px;
+    font-size: 1rem; width: 100%; max-width: 340px;
+  }
+  .flow-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .flow-btn {
+    border: 2px solid var(--border); background: #fff; border-radius: 999px;
+    padding: 6px 13px; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .flow-btn.active { border-color: var(--primary); background: var(--primary-light); }
+  .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .svg-wrap {
+    width: 100%; overflow-x: auto; background: #f8fafc; border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px;
+  }
+  svg { width: 100%; min-width: 760px; height: auto; display: block; }
+  .anim-flow { stroke-dasharray: 10 6; animation: dash 1.2s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset: -32; } }
+  .dimmed { opacity: 0.16; transition: opacity 0.2s; }
+  .hotspot { cursor: pointer; transition: transform 0.15s; }
+  .hotspot:hover circle { stroke-width: 4; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+  .opt-card {
+    border: 2px solid var(--border); border-radius: 12px; padding: 12px 14px;
+    cursor: pointer; background: #fff; text-align: left; font-size: 0.95rem;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .opt-card:hover { border-color: var(--primary); background: #f8fafc; }
+  .opt-card.selected { border-color: var(--primary); background: var(--primary-light); font-weight: 700; }
+  .opt-card.correct { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); font-weight: 700; }
+  .opt-card.wrong { border-color: var(--err); background: var(--err-bg); color: var(--err); }
+  .feedback {
+    margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 0.94rem; line-height: 1.45;
+  }
+  .feedback.ok { background: var(--ok-bg); color: #14532d; border: 1px solid #86efac; }
+  .feedback.err { background: var(--err-bg); color: #7f1d1d; border: 1px solid #fca5a5; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip {
+    padding: 8px 13px; border-radius: 10px; border: 2px solid var(--border);
+    background: #fff; cursor: pointer; font-weight: 700; font-size: 0.9rem;
+  }
+  .chip.selected { border-color: var(--primary); background: var(--primary-light); }
+  .chip.done { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); cursor: default; }
+  .zone-box {
+    border: 2px dashed #94a3b8; border-radius: 12px; padding: 12px; background: #f8fafc; cursor: pointer;
+  }
+  .zone-box:hover { border-color: var(--primary); background: var(--primary-light); }
+  .hidden { display: none; }
+  .stars { font-size: 2rem; color: #f59e0b; letter-spacing: 6px; margin: 8px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Instalația de pasteurizare a laptelui (HTST)</h1>
+  <div class="nav-pills">
+    <button class="pill active" id="nav-0" onclick="goStep(0)">Start</button>
+    <button class="pill" id="nav-1" onclick="goStep(1)">1 Trasee &amp; Piese</button>
+    <button class="pill" id="nav-2" onclick="goStep(2)">2 Regimuri termice</button>
+    <button class="pill" id="nav-3" onclick="goStep(3)">3 Misiuni</button>
+    <button class="pill" id="nav-4" onclick="goStep(4)">4 HACCP &amp; Energie</button>
+    <span class="score-badge" id="scoreBadge">0 / 47 puncte</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ECRAN START -->
+  <section id="step-0" class="card">
+    <h2>Sunteți echipa de operatori din secția de tratament termic!</h2>
+    <p class="subtitle">Analizați schema pasteurizatorului cu plăci în flux continuu (HTST), identificați traseele laptelui și ale agenților termici și rezolvați misiunile tehnologice.</p>
+    <ul>
+      <li><strong>Runda 1 (12 p):</strong> Identificați cele 8 componente numerotate pe schema instalației și modul de curgere în contracurent.</li>
+      <li><strong>Runda 2 (10 p):</strong> Asociați regimurile termice și rolul fiecărei zone din schimbătorul de căldură cu plăci.</li>
+      <li><strong>Runda 3 (15 p):</strong> Rezolvați 5 misiuni tehnologice practice (3 puncte/misiune).</li>
+      <li><strong>Runda 4 (10 p):</strong> Răspundeți la 2 întrebări de siguranță alimentară (HACCP/CIP) și recuperare de căldură (5 puncte/întrebare).</li>
+    </ul>
+    <div style="margin-top:16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+      <input type="text" id="teamInput" placeholder="Introduceți numele echipei (ex. Operatorii HTST)">
+      <button class="btn" onclick="startGame()">Începe jocul</button>
+    </div>
+  </section>
+
+  <!-- RUNDA 1 -->
+  <section id="step-1" class="card hidden">
+    <h2>Runda 1 · Componentele instalației și circulația fluidelor</h2>
+    <p class="subtitle">1) Selectați o denumire de componentă de mai jos, apoi apăsați pe numărul corespunzător de pe schemă (1–8). Folosiți butoanele de flux pentru a urmări traseele în contracurent.</p>
+
+    <div class="flow-controls">
+      <button class="flow-btn active" onclick="filterFlow('all', this)">Toate fluxurile</button>
+      <button class="flow-btn" onclick="filterFlow('raw', this)"><span class="dot" style="background:var(--milk-raw)"></span>Lapte crud (4°C → 62°C)</button>
+      <button class="flow-btn" onclick="filterFlow('past', this)"><span class="dot" style="background:var(--milk-past)"></span>Lapte pasteurizat (74°C → 4°C)</button>
+      <button class="flow-btn" onclick="filterFlow('hot', this)"><span class="dot" style="background:var(--hot-water)"></span>Apă caldă (78°C)</button>
+      <button class="flow-btn" onclick="filterFlow('cold', this)"><span class="dot" style="background:var(--cold-water)"></span>Apă rece / gheață (1–2°C)</button>
+    </div>
+
+    <div class="svg-wrap">
+      <svg viewBox="0 0 920 430" id="plantSvg">
+        <rect x="25" y="135" width="85" height="145" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="2.5"/>
+        <text x="67" y="195" text-anchor="middle" font-size="12" font-weight="bold" fill="#78350f">Rezervor</text>
+        <text x="67" y="212" text-anchor="middle" font-size="12" font-weight="bold" fill="#78350f">alimentare</text>
+        <text x="67" y="232" text-anchor="middle" font-size="11" fill="#92400e">Lapte 4°C</text>
+
+        <circle cx="165" cy="260" r="22" fill="#e2e8f0" stroke="#334155" stroke-width="2.5"/>
+        <text x="165" y="264" text-anchor="middle" font-size="11" font-weight="bold">Pompă</text>
+
+        <rect x="235" y="125" width="440" height="175" rx="8" fill="#ffffff" stroke="#0f3d66" stroke-width="3"/>
+        <line x1="345" y1="125" x2="345" y2="300" stroke="#0f3d66" stroke-width="2" stroke-dasharray="5 4"/>
+        <line x1="455" y1="125" x2="455" y2="300" stroke="#0f3d66" stroke-width="2" stroke-dasharray="5 4"/>
+        <line x1="565" y1="125" x2="565" y2="300" stroke="#0f3d66" stroke-width="2" stroke-dasharray="5 4"/>
+
+        <text x="290" y="146" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f3d66">Zona I</text>
+        <text x="290" y="160" text-anchor="middle" font-size="10" fill="#475569">Preîncălzire</text>
+        <text x="400" y="146" text-anchor="middle" font-size="11" font-weight="bold" fill="#b91c1c">Zona II</text>
+        <text x="400" y="160" text-anchor="middle" font-size="10" fill="#475569">Pasteurizare</text>
+        <text x="510" y="146" text-anchor="middle" font-size="11" font-weight="bold" fill="#0d6e6e">Zona III</text>
+        <text x="510" y="160" text-anchor="middle" font-size="10" fill="#475569">Prerăcire</text>
+        <text x="620" y="146" text-anchor="middle" font-size="11" font-weight="bold" fill="#0369a1">Zona IV</text>
+        <text x="620" y="160" text-anchor="middle" font-size="10" fill="#475569">Răcire finală</text>
+
+        <rect x="290" y="32" width="230" height="58" rx="10" fill="#fee2e2" stroke="#b91c1c" stroke-width="2.5"/>
+        <text x="405" y="57" text-anchor="middle" font-size="12" font-weight="bold" fill="#7f1d1d">Sustenor (Menținere)</text>
+        <text x="405" y="74" text-anchor="middle" font-size="11" fill="#991b1b">72–75°C · 15–20 secunde</text>
+
+        <polygon points="560,48 585,61 560,74" fill="#facc15" stroke="#854d0e" stroke-width="2"/>
+        <text x="572" y="38" text-anchor="middle" font-size="10" font-weight="bold" fill="#713f12">Ventil deviere</text>
+
+        <rect x="345" y="340" width="130" height="65" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5"/>
+        <text x="410" y="368" text-anchor="middle" font-size="11" font-weight="bold" fill="#7f1d1d">Preparator apă caldă</text>
+        <text x="410" y="385" text-anchor="middle" font-size="11" fill="#991b1b">76–78°C</text>
+
+        <rect x="555" y="340" width="140" height="65" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>
+        <text x="625" y="368" text-anchor="middle" font-size="11" font-weight="bold" fill="#0c4a6e">Apă răcită / gheață</text>
+        <text x="625" y="385" text-anchor="middle" font-size="11" fill="#0369a1">1–2°C</text>
+
+        <rect x="780" y="135" width="105" height="145" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="2.5"/>
+        <text x="832" y="195" text-anchor="middle" font-size="12" font-weight="bold" fill="#14532d">Tanc izoterm</text>
+        <text x="832" y="212" text-anchor="middle" font-size="12" font-weight="bold" fill="#14532d">stocare</text>
+        <text x="832" y="232" text-anchor="middle" font-size="11" fill="#166534">Lapte ≤ 4°C</text>
+
+        <g class="flow-group" data-flow="raw">
+          <path d="M110 260 L143 260 M187 260 L235 260 L235 215 L455 215 L455 185 L260 185 L260 61 L290 61"
+                fill="none" stroke="#f59e0b" stroke-width="4.5" class="anim-flow"/>
+        </g>
+
+        <g class="flow-group" data-flow="past">
+          <path d="M520 61 L560 61 M585 61 L605 61 L605 245 L470 245 L470 272 L675 272 L675 220 L780 220"
+                fill="none" stroke="#10b981" stroke-width="4.5" class="anim-flow"/>
+        </g>
+
+        <g class="flow-group" data-flow="hot">
+          <path d="M375 340 L375 275 L435 275 L435 340"
+                fill="none" stroke="#ef4444" stroke-width="4" class="anim-flow"/>
+        </g>
+
+        <g class="flow-group" data-flow="cold">
+          <path d="M595 340 L595 275 L650 275 L650 340"
+                fill="none" stroke="#0284c7" stroke-width="4" class="anim-flow"/>
+        </g>
+
+        <g class="hotspot" id="hs-1" onclick="clickHotspot(1)"><circle cx="67" cy="122" r="15" fill="#0f3d66" stroke="#fff" stroke-width="2"/><text x="67" y="127" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">1</text></g>
+        <g class="hotspot" id="hs-2" onclick="clickHotspot(2)"><circle cx="165" cy="296" r="15" fill="#0f3d66" stroke="#fff" stroke-width="2"/><text x="165" y="301" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">2</text></g>
+        <g class="hotspot" id="hs-3" onclick="clickHotspot(3)"><circle cx="290" cy="110" r="15" fill="#0f3d66" stroke="#fff" stroke-width="2"/><text x="290" y="115" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">3</text></g>
+        <g class="hotspot" id="hs-4" onclick="clickHotspot(4)"><circle cx="400" cy="110" r="15" fill="#0f3d66" stroke="#fff" stroke-width="2"/><text x="400" y="115" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">4</text></g>
+        <g class="hotspot" id="hs-5" onclick="clickHotspot(5)"><circle cx="405" cy="18" r="15" fill="#0f3d66" stroke="#fff" stroke-width="2"/><text x="405" y="23" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">5</text></g>
+        <g class="hotspot" id="hs-6" onclick="clickHotspot(6)"><circle cx="572" cy="88" r="15" fill="#0f3d66" stroke="#fff" stroke-width="2"/><text x="572" y="93" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">6</text></g>
+        <g class="hotspot" id="hs-7" onclick="clickHotspot(7)"><circle cx="620" cy="110" r="15" fill="#0f3d66" stroke="#fff" stroke-width="2"/><text x="620" y="115" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">7</text></g>
+        <g class="hotspot" id="hs-8" onclick="clickHotspot(8)"><circle cx="832" cy="122" r="15" fill="#0f3d66" stroke="#fff" stroke-width="2"/><text x="832" y="127" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">8</text></g>
+      </svg>
+    </div>
+
+    <div style="margin-top:14px;">
+      <strong>Etichete componente (apasă pe una, apoi apasă numărul pe schemă):</strong>
+      <div class="tag-list" id="partChips" style="margin-top:8px;"></div>
+    </div>
+
+    <div style="margin-top:14px; border-top:1px solid var(--border); padding-top:14px;">
+      <strong>Întrebare de flux (4 puncte):</strong> Cum circulă laptele crud și laptele pasteurizat în zona de recuperare a căldurii?
+      <div class="grid-2" style="margin-top:8px;" id="flowQuiz">
+        <button class="opt-card" onclick="answerFlowQuiz(this, false)">a) În echicurent (în același sens), pentru a evita amestecarea.</button>
+        <button class="opt-card" onclick="answerFlowQuiz(this, true)">b) În contracurent (în sensuri opuse, separați de plăci din inox), pentru transfer termic maxim.</button>
+      </div>
+    </div>
+
+    <div id="fb-1"></div>
+    <div style="margin-top:16px; text-align:right;">
+      <button class="btn" onclick="goStep(2)">Continuă la Runda 2 →</button>
+    </div>
+  </section>
+
+  <!-- RUNDA 2 -->
+  <section id="step-2" class="card hidden">
+    <h2>Runda 2 · Regimuri termice și zonele schimbătorului (10 puncte)</h2>
+    <p class="subtitle">Selectează un regim termic din listă (2 puncte fiecare), apoi apasă zona corectă în care se realizează.</p>
+    <div class="tag-list" id="regimeChips"></div>
+    <div class="grid-2" id="regimeZones"></div>
+    <div id="fb-2"></div>
+    <div style="margin-top:16px; text-align:right;">
+      <button class="btn" onclick="goStep(3)">Continuă la Runda 3 →</button>
+    </div>
+  </section>
+
+  <!-- RUNDA 3 -->
+  <section id="step-3" class="card hidden">
+    <h2>Runda 3 · Misiunile tehnologice (15 puncte)</h2>
+    <p class="subtitle">Rezolvați cele 5 situații practice apărute pe linia de pasteurizare (3 puncte pentru fiecare misiune).</p>
+    <div id="missionsContainer"></div>
+    <div style="margin-top:16px; text-align:right;">
+      <button class="btn" onclick="goStep(4)">Continuă la Runda 4 →</button>
+    </div>
+  </section>
+
+  <!-- RUNDA 4 -->
+  <section id="step-4" class="card hidden">
+    <h2>Runda 4 · Siguranță alimentară (HACCP / CIP) și eficiență energetică (10 puncte)</h2>
+    <p class="subtitle">Răspundeți la cele două întrebări finale de control al calității (5 puncte fiecare).</p>
+    <div id="haccpContainer"></div>
+    <div style="margin-top:18px; text-align:right;">
+      <button class="btn btn-accent" onclick="showFinal()">Vezi rezultatul final</button>
+    </div>
+  </section>
+
+  <!-- ECRAN FINAL -->
+  <section id="step-5" class="card hidden" style="text-align:center;">
+    <h2 id="finalTeamTitle">Echipa: 47 din 47 puncte</h2>
+    <div class="stars" id="finalStars">★★★</div>
+    <p id="finalMsg" style="font-size:1.05rem; max-width:640px; margin:0 auto 18px;"></p>
+    <div class="card" style="text-align:left; background:#f8fafc; max-width:720px; margin:0 auto 18px;">
+      <strong>Ce am învățat astăzi:</strong>
+      <ul>
+        <li>Pasteurizarea HTST se realizează la <strong>72–75°C timp de 15–20 secunde</strong>, urmată de răcire rapidă la maximum <strong>4°C</strong>.</li>
+        <li>Circulația în <strong>contracurent</strong> pe plăcile schimbătorului de căldură asigură transfer termic optim.</li>
+        <li>Zona de <strong>recuperare a căldurii</strong> (schimb lapte–lapte) economisește 80–90% din energia termică necesară.</li>
+        <li><strong>Ventilul de deviere a fluxului</strong> previne contaminarea produsului finit dacă temperatura scade sub limita critică.</li>
+        <li>Igienizarea <strong>CIP (Cleaning-In-Place)</strong> îndepărtează piatra de lapte și previne formarea biofilmului bacterian.</li>
+      </ul>
+    </div>
+    <button class="btn" onclick="location.reload()">Joacă din nou</button>
+  </section>
+
+</div>
+
+<script>
+let score = 0;
+let teamName = "Echipa de operatori";
+
+function addScore(pts) {
+  score += pts;
+  document.getElementById('scoreBadge').textContent = score + " / 47 puncte";
+}
+
+function goStep(n) {
+  for (let i = 0; i <= 5; i++) {
+    const el = document.getElementById('step-' + i);
+    if (el) el.classList.add('hidden');
+    const nav = document.getElementById('nav-' + i);
+    if (nav) nav.classList.remove('active');
+  }
+  document.getElementById('step-' + n).classList.remove('hidden');
+  if (document.getElementById('nav-' + n)) document.getElementById('nav-' + n).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function startGame() {
+  const val = document.getElementById('teamInput').value.trim();
+  if (val) teamName = val;
+  goStep(1);
+}
+
+function filterFlow(type, btn) {
+  document.querySelectorAll('.flow-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.flow-group').forEach(g => {
+    if (type === 'all' || g.dataset.flow === type) g.classList.remove('dimmed');
+    else g.classList.add('dimmed');
+  });
+}
+
+const partsData = [
+  { id: 1, label: "Rezervor de alimentare (4°C)" },
+  { id: 2, label: "Pompă de alimentare lapte" },
+  { id: 3, label: "Zona de preîncălzire / recuperare" },
+  { id: 4, label: "Zona de pasteurizare (apă caldă)" },
+  { id: 5, label: "Sustenor (serpentină menținere)" },
+  { id: 6, label: "Ventil de deviere a fluxului" },
+  { id: 7, label: "Zona de răcire finală (apă cu gheață)" },
+  { id: 8, label: "Tanc izoterm de stocare" }
+];
+let selectedPartId = null;
+const solvedParts = new Set();
+
+function initRound1() {
+  const wrap = document.getElementById('partChips');
+  const shuffled = [...partsData].sort(() => Math.random() - 0.5);
+  shuffled.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.id = 'chip-part-' + p.id;
+    b.textContent = p.label;
+    b.onclick = () => {
+      if (solvedParts.has(p.id)) return;
+      document.querySelectorAll('#partChips .chip').forEach(c => c.classList.remove('selected'));
+      b.classList.add('selected');
+      selectedPartId = p.id;
+    };
+    wrap.appendChild(b);
+  });
+}
+
+function clickHotspot(num) {
+  const fb = document.getElementById('fb-1');
+  if (!selectedPartId) {
+    fb.innerHTML = '<div class="feedback err">Selectează mai întâi o denumire de componentă din lista de sub schemă!</div>';
+    return;
+  }
+  if (solvedParts.has(num)) return;
+  if (selectedPartId === num) {
+    solvedParts.add(num);
+    addScore(1);
+    const chip = document.getElementById('chip-part-' + num);
+    chip.classList.remove('selected');
+    chip.classList.add('done');
+    const hs = document.querySelector('#hs-' + num + ' circle');
+    hs.setAttribute('fill', '#15803d');
+    selectedPartId = null;
+    fb.innerHTML = '<div class="feedback ok">Corect! +1 punct. Ai identificat poziția ' + num + '.</div>';
+  } else {
+    fb.innerHTML = '<div class="feedback err">Nu corespunde cu numărul ' + num + '. Verifică traseul pe schemă și încearcă din nou!</div>';
+  }
+}
+
+let flowQuizAnswered = false;
+function answerFlowQuiz(btn, isOk) {
+  if (flowQuizAnswered) return;
+  flowQuizAnswered = true;
+  const fb = document.getElementById('fb-1');
+  if (isOk) {
+    btn.classList.add('correct');
+    addScore(4);
+    fb.innerHTML = '<div class="feedback ok">Excelent! +4 puncte. Curgerea în contracurent menține o diferență constantă de temperatură de-a lungul plăcilor.</div>';
+  } else {
+    btn.classList.add('wrong');
+    fb.innerHTML = '<div class="feedback err">Incorect. În schimbătoarele cu plăci se folosește curgerea în contracurent (sensuri opuse) pentru eficiență termică maximă.</div>';
+  }
+}
+
+const regimes = [
+  { id: 'r1', text: "4°C → ~62°C (schimb lapte–lapte)", target: 'z1', exp: "În preîncălzire, laptele crud rece preia căldura de la laptele deja pasteurizat." },
+  { id: 'r2', text: "~62°C → 72–75°C (cu apă caldă la 78°C)", target: 'z2', exp: "Zona de pasteurizare ridică temperatura laptelui până la pragul HTST." },
+  { id: 'r3', text: "72–75°C menținut timp de 15–20 secunde", target: 'z3', exp: "În sustenor (conductă izolată) se asigură timpul necesar distrugerii patogenilor." },
+  { id: 'r4', text: "72–75°C → ~15°C (cedează căldură laptelui crud)", target: 'z4', exp: "În prerăcire (recuperare II), laptele pasteurizat se răcește cedând energie laptelui crud." },
+  { id: 'r5', text: "~15°C → 2–4°C (cu apă răcită / gheață la 1–2°C)", target: 'z5', exp: "Răcirea finală aduce laptele la temperatura sigură de depozitare (max. 4°C)." }
+];
+const zones = [
+  { id: 'z1', title: "1. Preîncălzire (Recuperare I)" },
+  { id: 'z2', title: "2. Pasteurizare propriu-zisă" },
+  { id: 'z3', title: "3. Menținere (Sustenor)" },
+  { id: 'z4', title: "4. Prerăcire (Recuperare II)" },
+  { id: 'z5', title: "5. Răcire finală" }
+];
+let selRegime = null;
+const solvedRegimes = new Set();
+
+function initRound2() {
+  const cWrap = document.getElementById('regimeChips');
+  [...regimes].sort(() => Math.random() - 0.5).forEach(r => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.id = 'chip-' + r.id;
+    b.textContent = r.text;
+    b.onclick = () => {
+      if (solvedRegimes.has(r.id)) return;
+      document.querySelectorAll('#regimeChips .chip').forEach(x => x.classList.remove('selected'));
+      b.classList.add('selected');
+      selRegime = r;
+    };
+    cWrap.appendChild(b);
+  });
+
+  const zWrap = document.getElementById('regimeZones');
+  zones.forEach(z => {
+    const box = document.createElement('div');
+    box.className = 'zone-box';
+    box.id = 'zbox-' + z.id;
+    box.innerHTML = '<strong>' + z.title + '</strong><div style="font-size:0.86rem; color:var(--muted); margin-top:4px;">Apasă aici pentru a asocia regimul selectat</div>';
+    box.onclick = () => {
+      const fb = document.getElementById('fb-2');
+      if (!selRegime) {
+        fb.innerHTML = '<div class="feedback err">Selectează mai întâi un regim termic din partea de sus!</div>';
+        return;
+      }
+      if (selRegime.target === z.id) {
+        solvedRegimes.add(selRegime.id);
+        addScore(2);
+        const chip = document.getElementById('chip-' + selRegime.id);
+        chip.classList.remove('selected');
+        chip.classList.add('done');
+        box.style.borderStyle = 'solid';
+        box.style.borderColor = '#15803d';
+        box.style.background = '#dcfce7';
+        box.innerHTML = '<strong>' + z.title + '</strong><div style="font-size:0.88rem; color:#14532d; margin-top:4px;">✓ ' + selRegime.text + '</div>';
+        fb.innerHTML = '<div class="feedback ok">Corect! +2 puncte. ' + selRegime.exp + '</div>';
+        selRegime = null;
+      } else {
+        fb.innerHTML = '<div class="feedback err">Această zonă nu corespunde regimului selectat. Mai încearcă!</div>';
+      }
+    };
+    zWrap.appendChild(box);
+  });
+}
+
+const missions = [
+  {
+    q: "Misiunea 1: Temperatura laptelui la ieșirea din zona de pasteurizare scade la 68°C (sub pragul de 72°C). Ce face instalația automat?",
+    opts: [
+      { t: "a) Continuă livrarea în tancul izoterm, deoarece 68°C este suficient.", ok: false },
+      { t: "b) Ventilul de deviere direcționează laptele înapoi în rezervorul de alimentare pentru repasteurizare.", ok: true },
+      { t: "c) Oprește apa cu gheață din zona de răcire finală.", ok: false }
+    ],
+    exp: "Ventilul de deviere a fluxului (flow diversion valve) este un punct critic de control (CCP) care împiedică laptele subpasteurizat să ajungă la ambalare."
+  },
+  {
+    q: "Misiunea 2: La ieșirea din zona de răcire finală, laptele are 9°C în loc de ≤ 4°C. Ce măsură trebuie luată imediat?",
+    opts: [
+      { t: "a) Mărirea debitului de apă răcită / apă cu gheață (1–2°C) în Zona IV.", ok: true },
+      { t: "b) Creșterea temperaturii apei calde din boiler la 85°C.", ok: false },
+      { t: "c) Scurtarea timpului de menținere în sustenor.", ok: false }
+    ],
+    exp: "Răcirea rapidă sub 4°C blochează multiplicarea microorganismelor sporulate termorezistente care supraviețuiesc pasteurizării."
+  },
+  {
+    q: "Misiunea 3: De ce este obligatorie menținerea laptelui timp de 15–20 secunde în sustenor după ce a atins 72–75°C?",
+    opts: [
+      { t: "a) Pentru a dizolva lactoza.", ok: false },
+      { t: "b) Distrugerea microorganismelor patogene depinde atât de temperatură, cât și de durata expunerii.", ok: true },
+      { t: "c) Pentru a crește conținutul de grăsime al laptelui.", ok: false }
+    ],
+    exp: "Eficiența pasteurizării este dată de binomul temperatură–timp (ex. 72–75°C / 15–20 s pentru distrugerea Coxiella burnetii și Mycobacterium tuberculosis)."
+  },
+  {
+    q: "Misiunea 4: Cum este prevenită contaminarea încrucișată dintre laptele crud și laptele pasteurizat în zona de recuperare a căldurii?",
+    opts: [
+      { t: "a) Prin menținerea unei presiuni mai mari pe circuitul laptelui pasteurizat decât pe cel al laptelui crud.", ok: true },
+      { t: "b) Prin amestecarea controlată a celor două fluxuri.", ok: false },
+      { t: "c) Prin folosirea plăcilor din plastic poros.", ok: false }
+    ],
+    exp: "Presiunea mai mare pe partea laptelui pasteurizat garantează că, în cazul unei fisuri de garnitură, laptele pasteurizat trece spre cel crud și nu invers."
+  },
+  {
+    q: "Misiunea 5: La finalul schimbului, pe plăcile schimbătorului apar depuneri de proteine și săruri minerale („piatra de lapte”). Cum se igienizează instalația?",
+    opts: [
+      { t: "a) Doar prin clătire cu apă rece timp de 5 minute.", ok: false },
+      { t: "b) Prin spălare în circuit închis (CIP) cu soluție alcalină (NaOH) și soluție acidă (HNO3), urmate de clătire.", ok: true },
+      { t: "c) Prin curățare mecanică cu perie de sârmă.", ok: false }
+    ],
+    exp: "Soluția alcalină îndepărtează grăsimile și proteinele, iar soluția acidă dizolvă depunerile minerale (piatra de lapte) fără a zgâria inoxul."
+  }
+];
+
+function initRound3() {
+  const c = document.getElementById('missionsContainer');
+  missions.forEach((m, idx) => {
+    const box = document.createElement('div');
+    box.style.marginBottom = '16px';
+    box.style.paddingBottom = '14px';
+    box.style.borderBottom = '1px solid var(--border)';
+    box.innerHTML = '<strong>' + m.q + '</strong>';
+    const grid = document.createElement('div');
+    grid.className = 'grid-2';
+    grid.style.marginTop = '8px';
+    const fb = document.createElement('div');
+    let answered = false;
+
+    m.opts.forEach(o => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-card';
+      btn.textContent = o.t;
+      btn.onclick = () => {
+        if (answered) return;
+        answered = true;
+        if (o.ok) {
+          btn.classList.add('correct');
+          addScore(3);
+          fb.innerHTML = '<div class="feedback ok">Corect! +3 puncte. ' + m.exp + '</div>';
+        } else {
+          btn.classList.add('wrong');
+          fb.innerHTML = '<div class="feedback err">Incorect. ' + m.exp + '</div>';
+        }
+      };
+      grid.appendChild(btn);
+    });
+    box.appendChild(grid);
+    box.appendChild(fb);
+    c.appendChild(box);
+  });
+}
+
+const haccpQs = [
+  {
+    q: "1. Eficiență energetică: Ce procent din energia termică necesară încălzirii laptelui este economisit datorită zonei de recuperare a căldurii?",
+    opts: [
+      { t: "a) 80–90%, deoarece laptele pasteurizat fierbinte preîncălzește laptele crud rece.", ok: true },
+      { t: "b) Sub 10%, deoarece plăcile din inox nu conduc căldura.", ok: false }
+    ],
+    exp: "Recuperarea de căldură lapte–lapte reduce masiv atât consumul de abur/apă caldă la încălzire, cât și consumul de apă cu gheață la răcire."
+  },
+  {
+    q: "2. Controlul eficienței pasteurizării: Ce enzimă din lapte trebuie să fie inactivată (test negativ) pentru a confirma o pasteurizare HTST corectă?",
+    opts: [
+      { t: "a) Fosfataza alcalină (inactivată la regimul corect de pasteurizare).", ok: true },
+      { t: "b) Amilaza salivară.", ok: false }
+    ],
+    exp: "Fosfataza alcalină are o rezistență termică ușor superioară bacteriei Mycobacterium tuberculosis; testul fosfatazei negativ confirmă siguranța pasteurizării."
+  }
+];
+
+function initRound4() {
+  const c = document.getElementById('haccpContainer');
+  haccpQs.forEach(qObj => {
+    const box = document.createElement('div');
+    box.style.marginBottom = '16px';
+    box.innerHTML = '<strong>' + qObj.q + '</strong>';
+    const grid = document.createElement('div');
+    grid.className = 'grid-2';
+    grid.style.marginTop = '8px';
+    const fb = document.createElement('div');
+    let done = false;
+
+    qObj.opts.forEach(o => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-card';
+      btn.textContent = o.t;
+      btn.onclick = () => {
+        if (done) return;
+        done = true;
+        if (o.ok) {
+          btn.classList.add('correct');
+          addScore(5);
+          fb.innerHTML = '<div class="feedback ok">Corect! +5 puncte. ' + qObj.exp + '</div>';
+        } else {
+          btn.classList.add('wrong');
+          fb.innerHTML = '<div class="feedback err">Incorect. ' + qObj.exp + '</div>';
+        }
+      };
+      grid.appendChild(btn);
+    });
+    box.appendChild(grid);
+    box.appendChild(fb);
+    c.appendChild(box);
+  });
+}
+
+function showFinal() {
+  goStep(5);
+  document.getElementById('finalTeamTitle').textContent = teamName + ": " + score + " din 47 puncte";
+  const stars = score >= 40 ? "★★★" : (score >= 25 ? "★★☆" : "★☆☆");
+  document.getElementById('finalStars').textContent = stars;
+  document.getElementById('finalMsg').textContent = score >= 40
+    ? "Operatori de elită! Stăpâniți excelent schema pasteurizatorului cu plăci, regimurile termice și regulile HACCP."
+    : "Bună treabă! Puteți relua jocul pentru a fixa toate traseele în contracurent și regimurile de temperatură.";
+}
+
+initRound1();
+initRound2();
+initRound3();
+initRound4();
+</script>
+</body>
+</html>
